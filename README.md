@@ -13,7 +13,7 @@ Book Collection Tracker helps you keep a clean inventory of your books with deta
 
     Complete book records: Store book name, author, category, publisher, cover type, language, page count, condition, and cover image
     Inline editing: Click any cell in the table to edit data directly
-    Image upload: Click the picture frame to upload a cover photo. Images are resized and stored as data URLs in the browser session
+    Image upload: Click the picture frame to upload a cover photo. Images are resized and stored as data URLs
     Smart search: Instant search across title, author, and publisher
     Advanced filtering: Filter by category, condition, and cover type
     Sortable columns: Sort by name, author, category, cover type, pages, or condition
@@ -73,12 +73,12 @@ CSV columns: Book Name, Author, Category, Publisher, Cover Type, Language, Pages
 
 ## Data Storage
 
-    Book data is loaded from the initial dataset included in the HTML file
+    Book data (including cover images) is saved automatically to browser localStorage under the key bookCollectionBooks
+    On first load, the collection is seeded from the initial dataset included in the HTML file; afterwards your saved data is used
     Custom categories, conditions, and cover types are persisted in browser localStorage under the key bookCollectionOptions
-    Images are stored in memory as base64 data URLs for the current session
-    For permanent storage, use the Export function regularly to back up your data
+    For permanent backups, use the Export function to save a CSV of your collection
 
-Note: This version does not automatically save book edits to localStorage. To keep data between sessions, export to CSV and re-import by modifying the initial books array in the script, or extend the app with localStorage persistence.
+Note: Data is stored in your browser's localStorage, so it stays on your device. Clearing your browser data will erase it — export a CSV regularly as a backup.
 
 ## Customization
 
@@ -121,7 +121,6 @@ Copyright (c) 2026 Vojislav Korać
 
 ## Roadmap Ideas
 
-- Automatic localStorage save for books
 - Import from CSV
 - Reading status and rating fields
 - Dark mode toggle
