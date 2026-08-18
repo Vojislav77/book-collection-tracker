@@ -1,0 +1,35 @@
+{
+  "name": "book-collection-tracker",
+  "version": "1.0.0",
+  "description": "A lightweight application for organizing and managing your personal book library",
+  "main": "main.js",
+  "author": "Vojislav Korać",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --linux AppImage"
+  },
+  "build": {
+    "appId": "com.bookcollection.tracker",
+    "productName": "Book Collection Tracker",
+    "linux": {
+      "target": "AppImage",
+      "category": "Office",
+      "icon": "build/icons"
+    },
+    "asarUnpack": [
+      "favicon.png"
+    ],
+    "files": [
+      "main.js",
+      "index.html",
+      "favicon.png",
+      "favicon.svg",
+      "favicon.ico"
+    ]
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  }
+}
