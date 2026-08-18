@@ -226,6 +226,18 @@
             box-shadow: 0 6px 16px rgba(255, 127, 0, 0.35);
         }
 
+        .btn-import {
+            background: linear-gradient(135deg, #00897B 0%, #26A69A 100%);
+            color: var(--white);
+            box-shadow: 0 4px 12px rgba(0, 137, 123, 0.25);
+        }
+
+        .btn-import:hover {
+            background: linear-gradient(135deg, #00695C 0%, #00897B 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0, 137, 123, 0.35);
+        }
+
         /* ===== TABLE ===== */
         .table-container {
             background: var(--white);
@@ -595,6 +607,7 @@
             margin-bottom: 8px;
         }
     </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 </head>
 <body>
     <div class="container">
@@ -632,6 +645,7 @@
             </div>
             <button class="btn btn-primary" onclick="openModal()">➕ Add Book</button>
             <button class="btn btn-secondary" onclick="exportData()">📥 Export</button>
+            <button class="btn btn-import" onclick="importData()">📤 Import</button>
         </div>
 
         <!-- Table -->
@@ -1200,25 +1214,132 @@ Enter name (e.g., "${example}"):`);
         }
 
         function exportData() {
-            const csv = [
-                ['Book Name', 'Author', 'Category', 'Publisher', 'Cover Type', 'Language', 'Pages', 'Condition'],
-                ...books.map(b => [b.name, b.author, b.category, b.publisher, b.coverType, b.language, b.pages, b.condition])
-            ].map(row => row.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+            const zip = new JSZip();
+            const imagesFolder = zip.folder('images');
+            let hasImages = false;
 
-            const blob = new Blob([csv], { type: 'text/csv' });
+            const csvRows = [
+                ['Book Name', 'Author', 'Category', 'Publisher', 'Cover Type', 'Language', 'Pages', 'Condition', 'Image']
+            ];
 
-            let filename = prompt('Enter filename for your export:', 'book_collection.csv');
-            if (!filename) return;
-            if (!filename.toLowerCase().endsWith('.csv')) {
-                filename += '.csv';
-            }
+            books.forEach(b => {
+                let imageRef = '';
+                if (b.image && b.image !== '📷') {
+                    const base64 = b.image.split(',')[1];
+                    if (base64) {
+                        imagesFolder.file(b.id + '.jpg', base64, { base64: true });
+                        imageRef = b.id + '.jpg';
+                        hasImages = true;
+                    }
+                }
+                csvRows.push([b.name, b.author, b.category, b.publisher, b.coverType, b.language, b.pages, b.condition, imageRef]);
+            });
 
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = filename;
-            a.click();
-            URL.revokeObjectURL(url);
+            const csv = csvRows.map(row => row.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+            zip.file('collection.csv', csv);
+
+            zip.generateAsync({ type: 'blob' }).then(blob => {
+                let filename = prompt('Enter filename for your export:', 'book_collection.zip');
+                if (!filename) return;
+                if (!filename.toLowerCase().endsWith('.zip')) {
+                    filename += '.zip';
+                }
+
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                a.click();
+                URL.revokeObjectURL(url);
+            });
+        }
+
+        function importData() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.zip';
+            input.onchange = async e => {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                try {
+                    const zip = await JSZip.loadAsync(file);
+                    const csvFile = zip.file('collection.csv');
+                    if (!csvFile) {
+                        alert('Invalid file: collection.csv not found in the ZIP.');
+                        return;
+                    }
+
+                    const csvText = await csvFile.async('string');
+                    const lines = csvText.split('\n').filter(l => l.trim());
+                    if (lines.length < 2) {
+                        alert('CSV file is empty or has no data rows.');
+                        return;
+                    }
+
+                    const header = lines[0];
+                    const hasImageCol = header.toLowerCase().includes('image');
+
+                    const imagesFolder = zip.folder('images');
+                    const importedBooks = [];
+
+                    for (let i = 1; i < lines.length; i++) {
+                        const cells = [];
+                        let current = '';
+                        let inQuotes = false;
+
+                        for (let c = 0; c < lines[i].length; c++) {
+                            if (lines[i][c] === '"') {
+                                if (inQuotes && lines[i][c + 1] === '"') {
+                                    current += '"';
+                                    c++;
+                                } else {
+                                    inQuotes = !inQuotes;
+                                }
+                            } else if (lines[i][c] === ',' && !inQuotes) {
+                                cells.push(current);
+                                current = '';
+                            } else {
+                                current += lines[i][c];
+                            }
+                        }
+                        cells.push(current);
+
+                        let image = '📷';
+                        if (hasImageCol && cells[8] && imagesFolder) {
+                            const imgFile = imagesFolder.file(cells[8]);
+                            if (imgFile) {
+                                const base64 = await imgFile.async('base64');
+                                image = 'data:image/jpeg;base64,' + base64;
+                            }
+                        }
+
+                        importedBooks.push({
+                            id: i,
+                            name: cells[0] || '',
+                            author: cells[1] || '',
+                            category: cells[2] || '',
+                            publisher: cells[3] || '',
+                            coverType: cells[4] || '',
+                            language: cells[5] || '',
+                            pages: parseInt(cells[6]) || 0,
+                            condition: cells[7] || '',
+                            image: image
+                        });
+                    }
+
+                    if (!confirm(`Found ${importedBooks.length} books. Replace your current collection?`)) return;
+
+                    books = importedBooks;
+                    saveBooks();
+                    populateDropdowns();
+                    filterBooks();
+                    alert(`Successfully imported ${importedBooks.length} books.`);
+                } catch (err) {
+                    alert('Error reading ZIP file: ' + err.message);
+                }
+            };
+            input.click();
         }
 
         // Close modal on overlay click
