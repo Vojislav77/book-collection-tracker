@@ -1,0 +1,31 @@
+{
+  "appId": "com.vojislav77.bookcollectiontracker",
+  "productName": "Book Collection Tracker",
+  "directories": {
+    "output": "release"
+  },
+  "files": [
+    "dist/**/*",
+    "dist-electron/**/*",
+    "assets/icon.ico",
+    "assets/icon.png",
+    "package.json"
+  ],
+  "win": {
+    "target": [
+      {
+        "target": "portable",
+        "arch": ["x64"]
+      }
+    ],
+    "icon": "assets/icon.ico"
+  },
+  "portable": {
+    "artifactName": "Book-Collection-Tracker-Portable.exe"
+  },
+  "linux": {
+    "target": "AppImage",
+    "category": "Office",
+    "icon": "build/icons"
+  }
+}
