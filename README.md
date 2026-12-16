@@ -71,6 +71,12 @@ npm run build:linux
 
 ## Running as a Web App
 
+### Live Demo
+
+[Click here to try Book Collection Tracker live](https://vojislav77.github.io/book-collection-tracker/)
+
+### Local Web Build
+
 You can also run or deploy the web frontend on its own:
 
 ```bash
